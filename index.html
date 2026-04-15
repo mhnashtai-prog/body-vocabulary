@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#0d0d14;
+  --cream:#f5f0e8;
+  --gold:#c8a86b;
+  --gold-light:#e8cfa0;
+  --accent:#e05a3a;
+  --blue:#4a7cc9;
+  --card-bg:rgba(13,10,22,0.97);
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--cream);
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  overflow-x:hidden;
+}
+
+/* Subtle paper texture */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+}
+
+.scene{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:560px;
+  background:#fff;
+  border-radius:4px;
+  box-shadow:0 2px 4px rgba(0,0,0,0.06), 0 24px 80px rgba(0,0,0,0.12);
+  padding:40px 24px 32px;
+  border:1px solid rgba(0,0,0,0.06);
+}
+
+/* Top header */
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:32px;
+}
+
+.title-area .eyebrow{
+  font-size:9px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-family:'DM Sans',sans-serif;
+  font-weight:500;
+  margin-bottom:6px;
+}
+
+.title-area h1{
+  font-family:'Playfair Display',serif;
+  font-size:28px;
+  font-weight:400;
+  color:var(--ink);
+  line-height:1.1;
+}
+
+.title-area h1 em{
+  color:var(--gold);
+}
+
+.badge{
+  font-size:9px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:rgba(13,13,20,0.3);
+  font-weight:500;
+  margin-top:4px;
+}
+
+/* Body illustration container */
+.body-wrap{
+  position:relative;
+  display:flex;
+  justify-content:center;
+  margin:0 auto;
+}
+
+/* Hotspot styles */
+.hotspot{
+  cursor:pointer;
+}
+
+.hotspot .ring{
+  fill:none;
+  stroke:var(--gold);
+  stroke-width:1;
+  animation:pulse-ring 2.8s ease-out infinite;
+  transform-origin:center;
+}
+
+.hotspot .dot{
+  fill:var(--gold);
+  transition:r 0.18s, opacity 0.18s;
+  opacity:0.7;
+}
+
+.hotspot:hover .dot{
+  opacity:1;
+  r:5;
+}
+
+.hotspot .line{
+  stroke:rgba(200,168,107,0.55);
+  stroke-width:1;
+  stroke-dasharray:4 3;
+}
+
+@keyframes pulse-ring{
+  0%{r:6;opacity:0.6}
+  100%{r:16;opacity:0}
+}
+
+/* Label text on SVG */
+.hs-label{
+  font-family:'DM Sans',sans-serif;
+  font-size:10px;
+  fill:rgba(13,13,20,0.45);
+  letter-spacing:0.5px;
+}
+
+/* Hint */
+.hint{
+  text-align:center;
+  margin-top:24px;
+  font-size:10px;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:rgba(13,13,20,0.25);
+}
+
+/* ── CARD ── */
+#overlay{
+  position:fixed;
+  inset:0;
+  z-index:9000;
+  pointer-events:none;
+}
+
+.card{
+  position:absolute;
+  width:220px;
+  background:var(--card-bg);
+  border:1px solid rgba(200,168,107,0.18);
+  border-radius:16px;
+  overflow:hidden;
+  pointer-events:all;
+  cursor:grab;
+  user-select:none;
+  box-shadow:0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(200,168,107,0.08);
+  animation:card-in .22s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+.card:active{cursor:grabbing}
+
+@keyframes card-in{
+  from{transform:scale(0.85) translateY(8px);opacity:0}
+  to{transform:scale(1) translateY(0);opacity:1}
+}
+
+.card-banner{
+  height:80px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+
+.card-emoji{
+  font-size:38px;
+  line-height:1;
+}
+
+.card-close{
+  position:absolute;
+  top:8px;right:8px;
+  width:22px;height:22px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.6);
+  font-size:10px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+  z-index:10;
+  font-family:sans-serif;
+}
+
+.card-close:hover{background:rgba(220,40,40,0.5)}
+
+.card-body{
+  padding:14px 16px 18px;
+}
+
+.card-eyebrow{
+  font-size:8px;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:rgba(200,168,107,0.45);
+  margin-bottom:5px;
+}
+
+.card-word{
+  font-family:'Playfair Display',serif;
+  font-size:28px;
+  color:#fff;
+  line-height:1.05;
+}
+
+.card-ipa{
+  font-size:10px;
+  color:rgba(200,168,107,0.55);
+  font-family:'Courier New',monospace;
+  margin-top:3px;
+  letter-spacing:0.3px;
+}
+
+.card-fun{
+  font-size:11px;
+  color:rgba(255,255,255,0.3);
+  font-style:italic;
+  margin-top:4px;
+  font-family:'Playfair Display',serif;
+  line-height:1.4;
+}
+
+.card-div{
+  height:1px;
+  background:rgba(200,168,107,0.1);
+  margin:12px 0;
+}
+
+.listen-btn{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  background:rgba(200,168,107,0.08);
+  border:1px solid rgba(200,168,107,0.22);
+  border-radius:40px;
+  padding:8px 14px;
+  color:rgba(200,168,107,0.9);
+  font-size:10px;
+  font-family:'DM Sans',sans-serif;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  cursor:pointer;
+  justify-content:center;
+  transition:all .15s;
+}
+
+.listen-btn:hover{background:rgba(200,168,107,0.16);border-color:rgba(200,168,107,0.5)}
+.listen-btn.playing{background:rgba(200,168,107,0.22);border-color:rgba(200,168,107,0.7)}
+
+.play-icon{
+  width:18px;height:18px;
+  border-radius:50%;
+  background:rgba(200,168,107,0.85);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.bars{display:flex;gap:2px;align-items:center;height:12px}
+.bars span{
+  display:inline-block;width:2.5px;
+  background:rgba(200,168,107,0.9);
+  border-radius:2px;
+  animation:bb .5s ease infinite alternate;
+}
+.bars span:nth-child(1){height:4px;animation-delay:0s}
+.bars span:nth-child(2){height:11px;animation-delay:.1s}
+.bars span:nth-child(3){height:6px;animation-delay:.22s}
+.bars span:nth-child(4){height:11px;animation-delay:.07s}
+@keyframes bb{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="header">
+    <div class="title-area">
+      <div class="eyebrow">Anatomy · Interactive</div>
+      <h1>The Human <em>Body</em></h1>
+    </div>
+    <div class="badge">16 parts</div>
+  </div>
+
+  <div class="body-wrap">
+<svg viewBox="0 0 380 720" width="100%" style="max-width:380px;display:block;overflow:visible" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <!-- Skin tones -->
+  <linearGradient id="skinBase" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#f2c99e"/>
+    <stop offset="100%" stop-color="#e0a870"/>
+  </linearGradient>
+  <linearGradient id="skinDark" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#d4956a"/>
+    <stop offset="100%" stop-color="#b87848"/>
+  </linearGradient>
+  <linearGradient id="torsoG" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#f0c898"/>
+    <stop offset="50%" stop-color="#e4b888"/>
+    <stop offset="100%" stop-color="#d0a070"/>
+  </linearGradient>
+  <!-- Hair -->
+  <linearGradient id="hairG" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#1a0d04"/>
+    <stop offset="100%" stop-color="#2e1a08"/>
+  </linearGradient>
+  <!-- Clothing -->
+  <linearGradient id="shirtG" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2c3e6b"/>
+    <stop offset="100%" stop-color="#1a2848"/>
+  </linearGradient>
+  <linearGradient id="pantsG" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#1e2535"/>
+    <stop offset="100%" stop-color="#141820"/>
+  </linearGradient>
+  <!-- Shadows -->
+  <filter id="soft">
+    <feGaussianBlur stdDeviation="1.5"/>
+  </filter>
+  <filter id="bodyBlur">
+    <feGaussianBlur stdDeviation="0.5"/>
+  </filter>
+</defs>
+
+<!-- ░░░ FIGURE — clean illustrated style ░░░ -->
+
+<!-- Ground shadow -->
+<ellipse cx="190" cy="704" rx="62" ry="8" fill="rgba(0,0,0,0.07)" filter="url(#soft)"/>
+
+<!-- === LEGS === -->
+<!-- Left leg (viewer's right) -->
+<path d="M162 450 Q158 500 156 560 Q155 610 158 650 Q160 668 168 670 Q180 672 184 658 Q186 630 186 580 Q186 520 186 450Z"
+  fill="url(#pantsG)" stroke="none"/>
+<!-- Left shin highlight -->
+<path d="M162 560 Q163 600 164 640" stroke="rgba(255,255,255,0.05)" stroke-width="4" fill="none" stroke-linecap="round"/>
+
+<!-- Right leg -->
+<path d="M198 450 Q202 500 204 560 Q205 610 202 650 Q200 668 192 670 Q180 672 176 658 Q174 630 174 580 Q174 520 174 450Z"
+  fill="#1a2030" stroke="none"/>
+<!-- Trouser crease -->
+<line x1="191" y1="455" x2="190" y2="600" stroke="rgba(255,255,255,0.04)" stroke-width="1.5"/>
+
+<!-- Left foot -->
+<path d="M156 655 Q152 668 150 676 Q148 686 156 689 Q164 692 174 688 Q180 684 180 672 Q180 665 178 658Z"
+  fill="url(#skinBase)"/>
+<path d="M150 682 Q148 692 154 695 Q158 697 163 693" fill="none" stroke="#c09060" stroke-width="0.8"/>
+
+<!-- Right foot -->
+<path d="M204 655 Q208 668 210 676 Q212 686 204 689 Q196 692 186 688 Q180 684 180 672 Q180 665 182 658Z"
+  fill="url(#skinBase)"/>
+<path d="M210 682 Q212 692 206 695 Q202 697 197 693" fill="none" stroke="#c09060" stroke-width="0.8"/>
+
+<!-- Shoes hint -->
+<path d="M148 686 Q148 695 156 698 Q168 702 178 698 Q183 695 182 688" fill="#2a1e10" stroke="none"/>
+<path d="M212 686 Q212 695 204 698 Q192 702 182 698 Q177 695 178 688" fill="#2a1e10" stroke="none"/>
+
+<!-- === TORSO (shirt) === -->
+<path d="M138 230 Q128 238 124 260 L116 340 Q114 380 114 420 Q114 445 116 460 L244 460 Q246 445 246 420 Q246 380 244 340 L236 260 Q232 238 222 230 Q206 222 190 220 Q174 222 138 230Z"
+  fill="url(#shirtG)"/>
+
+<!-- Shirt details — collar shadow, subtle folds -->
+<path d="M165 228 Q174 235 190 236 Q206 235 215 228" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M150 300 Q148 350 148 400" stroke="rgba(255,255,255,0.04)" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M230 300 Q232 350 232 400" stroke="rgba(0,0,0,0.1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+<!-- Belt -->
+<path d="M118 450 L262 450 Q264 460 262 462 L118 462 Q116 460 118 450Z" fill="#2a1e10"/>
+<rect x="186" y="449" width="8" height="13" rx="1" fill="#3a2a14" stroke="rgba(200,168,107,0.5)" stroke-width="0.8"/>
+
+<!-- === ARMS === -->
+<!-- LEFT arm -->
+<path d="M122 232 Q110 248 102 278 L92 340 Q88 370 88 400 Q88 425 94 438 L110 438 Q116 428 118 400 L124 340 L130 274 Q134 248 138 232Z"
+  fill="url(#shirtG)"/>
+<!-- Left forearm (skin) -->
+<path d="M94 436 Q88 454 86 476 L86 520 Q86 534 92 538 L106 538 Q112 534 112 520 L110 476 Q110 454 110 438Z"
+  fill="url(#torsoG)"/>
+<!-- Elbow shadow -->
+<ellipse cx="99" cy="452" rx="10" ry="6" fill="rgba(160,100,50,0.18)" transform="rotate(-10,99,452)"/>
+
+<!-- RIGHT arm -->
+<path d="M258 232 Q270 248 278 278 L288 340 Q292 370 292 400 Q292 425 286 438 L270 438 Q264 428 262 400 L256 340 L250 274 Q246 248 242 232Z"
+  fill="url(#shirtG)"/>
+<!-- Right forearm (skin) -->
+<path d="M286 436 Q292 454 294 476 L294 520 Q294 534 288 538 L274 538 Q268 534 268 520 L270 476 Q270 454 270 438Z"
+  fill="url(#torsoG)"/>
+<ellipse cx="291" cy="452" rx="10" ry="6" fill="rgba(160,100,50,0.18)" transform="rotate(10,291,452)"/>
+
+<!-- === HANDS === -->
+<!-- Left hand -->
+<path d="M86 520 Q82 534 82 546 Q82 558 88 562 Q96 566 106 562 Q112 556 114 546 L112 522Z"
+  fill="url(#torsoG)"/>
+<!-- Left fingers -->
+<path d="M82 548 Q78 558 80 566 Q83 572 87 570 Q90 568 89 560" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M86 554 Q83 564 85 572 Q88 578 92 576 Q95 574 94 565" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M92 556 Q90 566 92 574 Q95 580 99 578 Q102 576 101 567" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M98 554 Q97 563 98 570 Q100 575 104 573 Q107 571 105 563" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<!-- Thumb -->
+<path d="M107 540 Q115 542 117 550 Q118 556 113 558 Q108 560 106 554Z" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+
+<!-- Right hand -->
+<path d="M294 520 Q298 534 298 546 Q298 558 292 562 Q284 566 274 562 Q268 556 266 546 L268 522Z"
+  fill="url(#torsoG)"/>
+<!-- Right fingers -->
+<path d="M298 548 Q302 558 300 566 Q297 572 293 570 Q290 568 291 560" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M294 554 Q297 564 295 572 Q292 578 288 576 Q285 574 286 565" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M288 556 Q290 566 288 574 Q285 580 281 578 Q278 576 279 567" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<path d="M282 554 Q283 563 282 570 Q280 575 276 573 Q273 571 275 563" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+<!-- Right thumb -->
+<path d="M273 540 Q265 542 263 550 Q262 556 267 558 Q272 560 274 554Z" fill="url(#skinBase)" stroke="#c09060" stroke-width="0.5"/>
+
+<!-- === NECK === -->
+<path d="M172 146 Q176 150 190 152 Q204 150 208 146 L210 178 Q200 186 190 188 Q180 186 170 178Z"
+  fill="url(#torsoG)"/>
+<!-- Neck shadow -->
+<path d="M173 148 Q182 152 190 153 Q198 152 207 148" fill="none" stroke="rgba(160,100,50,0.3)" stroke-width="2"/>
+
+<!-- Shirt collar -->
+<path d="M165 190 Q172 196 190 198 Q208 196 215 190 L218 218 Q206 224 190 226 Q174 224 162 218Z"
+  fill="url(#shirtG)"/>
+<path d="M172 192 Q180 202 190 204 Q200 202 208 192" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+<!-- Collar V -->
+<path d="M190 200 L182 228 M190 200 L198 228" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+
+<!-- === HEAD === -->
+<!-- Head base shape — clean, proportioned -->
+<path d="M162 80 Q158 50 162 36 Q168 16 190 12 Q212 16 218 36 Q222 50 218 80 Q216 104 210 118 Q204 132 190 136 Q176 132 170 118 Q164 104 162 80Z"
+  fill="url(#torsoG)"/>
+
+<!-- Ears -->
+<path d="M161 72 Q154 74 152 82 Q151 90 155 94 Q158 98 162 94 L163 78Z"
+  fill="url(#skinBase)" stroke="#d4956a" stroke-width="0.5"/>
+<path d="M157 80 Q155 84 157 89" fill="none" stroke="#c08050" stroke-width="0.8" opacity="0.6"/>
+<path d="M219 72 Q226 74 228 82 Q229 90 225 94 Q222 98 218 94 L217 78Z"
+  fill="url(#skinBase)" stroke="#d4956a" stroke-width="0.5"/>
+<path d="M223 80 Q225 84 223 89" fill="none" stroke="#c08050" stroke-width="0.8" opacity="0.6"/>
+
+<!-- Hair — clean short style -->
+<path d="M162 68 Q160 44 164 28 Q170 8 190 4 Q210 8 216 28 Q220 44 218 68 Q210 50 190 46 Q170 50 162 68Z"
+  fill="url(#hairG)"/>
+<!-- Hair texture -->
+<path d="M166 55 Q174 46 190 44 Q206 46 214 55" fill="none" stroke="rgba(60,30,10,0.4)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M164 44 Q172 32 190 28 Q208 32 216 44" fill="none" stroke="rgba(60,30,10,0.3)" stroke-width="1" stroke-linecap="round"/>
+
+<!-- === FACE DETAILS === -->
+
+<!-- Eyebrows -->
+<path d="M172 74 Q179 69 186 71" fill="none" stroke="#2a1406" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M194 71 Q201 69 208 74" fill="none" stroke="#2a1406" stroke-width="2.2" stroke-linecap="round"/>
+
+<!-- Eyes - left -->
+<path d="M170 82 Q179 76 188 82 Q179 90 170 82Z" fill="white"/>
+<circle cx="179" cy="82" r="5" fill="#3a2010"/>
+<circle cx="179" cy="82" r="3.2" fill="#0a0404"/>
+<circle cx="180.5" cy="80.5" r="1.1" fill="white" opacity="0.9"/>
+<path d="M170 82 Q179 76 188 82" fill="none" stroke="#2a1010" stroke-width="1" stroke-linecap="round"/>
+<path d="M171 83 Q179 89 187 83" fill="none" stroke="#2a1010" stroke-width="0.7" stroke-linecap="round"/>
+
+<!-- Eyes - right -->
+<path d="M192 82 Q201 76 210 82 Q201 90 192 82Z" fill="white"/>
+<circle cx="201" cy="82" r="5" fill="#3a2010"/>
+<circle cx="201" cy="82" r="3.2" fill="#0a0404"/>
+<circle cx="202.5" cy="80.5" r="1.1" fill="white" opacity="0.9"/>
+<path d="M192 82 Q201 76 210 82" fill="none" stroke="#2a1010" stroke-width="1" stroke-linecap="round"/>
+<path d="M193 83 Q201 89 209 83" fill="none" stroke="#2a1010" stroke-width="0.7" stroke-linecap="round"/>
+
+<!-- Nose -->
+<path d="M186 92 Q190 100 194 92" fill="none" stroke="#c08050" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M184 104 Q187 108 190 106 Q193 108 196 104" fill="none" stroke="#c08050" stroke-width="0.9" stroke-linecap="round"/>
+<path d="M186 92 Q184 100 184 104" fill="none" stroke="#c08050" stroke-width="0.7" stroke-linecap="round" opacity="0.5"/>
+<path d="M194 92 Q196 100 196 104" fill="none" stroke="#c08050" stroke-width="0.7" stroke-linecap="round" opacity="0.5"/>
+
+<!-- Mouth -->
+<path d="M180 114 Q186 110 190 112 Q194 110 200 114 Q194 118 190 116 Q186 118 180 114Z"
+  fill="#c05060"/>
+<path d="M180 114 Q186 120 190 122 Q194 120 200 114 Q194 118 190 116 Q186 118 180 114Z"
+  fill="#a04050" opacity="0.8"/>
+<path d="M180 114 Q190 112 200 114" fill="none" stroke="#903040" stroke-width="0.5"/>
+<!-- Light on lower lip -->
+<path d="M185 120 Q190 123 195 120" fill="none" stroke="rgba(255,200,200,0.3)" stroke-width="0.8" stroke-linecap="round"/>
+
+<!-- Cheeks -->
+<ellipse cx="168" cy="96" rx="9" ry="6" fill="rgba(200,80,80,0.08)"/>
+<ellipse cx="212" cy="96" rx="9" ry="6" fill="rgba(200,80,80,0.08)"/>
+
+<!-- ════════════════════════════════ -->
+<!-- HOTSPOTS                        -->
+<!-- ════════════════════════════════ -->
+
+<!-- HEAD - top left -->
+<g class="hotspot" data-key="head">
+  <circle class="ring" cx="60" cy="38" r="6"/>
+  <circle class="dot" cx="60" cy="38" r="4"/>
+  <line class="line" x1="67" y1="40" x2="162" y2="58"/>
+
+</g>
+
+<!-- HAIR - top right -->
+<g class="hotspot" data-key="hair">
+  <circle class="ring" cx="320" cy="24" r="6"/>
+  <circle class="dot" cx="320" cy="24" r="4"/>
+  <line class="line" x1="313" y1="26" x2="218" y2="38"/>
+
+</g>
+
+<!-- EAR - left -->
+<g class="hotspot" data-key="ear">
+  <circle class="ring" cx="60" cy="82" r="6"/>
+  <circle class="dot" cx="60" cy="82" r="4"/>
+  <line class="line" x1="67" y1="82" x2="152" y2="82"/>
+
+</g>
+
+<!-- EYES - right -->
+<g class="hotspot" data-key="eyes">
+  <circle class="ring" cx="320" cy="80" r="6"/>
+  <circle class="dot" cx="320" cy="80" r="4"/>
+  <line class="line" x1="313" y1="80" x2="210" y2="80"/>
+
+</g>
+
+<!-- NOSE - right -->
+<g class="hotspot" data-key="nose">
+  <circle class="ring" cx="320" cy="100" r="6"/>
+  <circle class="dot" cx="320" cy="100" r="4"/>
+  <line class="line" x1="313" y1="100" x2="196" y2="100"/>
+
+</g>
+
+<!-- MOUTH - left -->
+<g class="hotspot" data-key="mouth">
+  <circle class="ring" cx="60" cy="114" r="6"/>
+  <circle class="dot" cx="60" cy="114" r="4"/>
+  <line class="line" x1="67" y1="114" x2="180" y2="114"/>
+
+</g>
+
+<!-- NECK - left -->
+<g class="hotspot" data-key="neck">
+  <circle class="ring" cx="60" cy="162" r="6"/>
+  <circle class="dot" cx="60" cy="162" r="4"/>
+  <line class="line" x1="67" y1="162" x2="172" y2="162"/>
+
+</g>
+
+<!-- SHOULDER - left -->
+<g class="hotspot" data-key="shoulder">
+  <circle class="ring" cx="60" cy="228" r="6"/>
+  <circle class="dot" cx="60" cy="228" r="4"/>
+  <line class="line" x1="67" y1="228" x2="124" y2="234"/>
+
+</g>
+
+<!-- CHEST - right -->
+<g class="hotspot" data-key="chest">
+  <circle class="ring" cx="320" cy="290" r="6"/>
+  <circle class="dot" cx="320" cy="290" r="4"/>
+  <line class="line" x1="313" y1="290" x2="244" y2="290"/>
+
+</g>
+
+<!-- ARM - left -->
+<g class="hotspot" data-key="arm">
+  <circle class="ring" cx="52" cy="370" r="6"/>
+  <circle class="dot" cx="52" cy="370" r="4"/>
+  <line class="line" x1="59" y1="370" x2="92" y2="370"/>
+
+</g>
+
+<!-- BELLY - right -->
+<g class="hotspot" data-key="belly">
+  <circle class="ring" cx="320" cy="385" r="6"/>
+  <circle class="dot" cx="320" cy="385" r="4"/>
+  <line class="line" x1="313" y1="385" x2="244" y2="390"/>
+
+</g>
+
+<!-- HAND - left -->
+<g class="hotspot" data-key="hand">
+  <circle class="ring" cx="52" cy="520" r="6"/>
+  <circle class="dot" cx="52" cy="520" r="4"/>
+  <line class="line" x1="59" y1="520" x2="86" y2="524"/>
+
+</g>
+
+<!-- HIP - right -->
+<g class="hotspot" data-key="hip">
+  <circle class="ring" cx="320" cy="448" r="6"/>
+  <circle class="dot" cx="320" cy="448" r="4"/>
+  <line class="line" x1="313" y1="448" x2="244" y2="452"/>
+
+</g>
+
+<!-- LEG - right -->
+<g class="hotspot" data-key="leg">
+  <circle class="ring" cx="320" cy="570" r="6"/>
+  <circle class="dot" cx="320" cy="570" r="4"/>
+  <line class="line" x1="313" y1="570" x2="206" y2="570"/>
+
+</g>
+
+<!-- KNEE - left -->
+<g class="hotspot" data-key="knee">
+  <circle class="ring" cx="52" cy="610" r="6"/>
+  <circle class="dot" cx="52" cy="610" r="4"/>
+  <line class="line" x1="59" y1="610" x2="158" y2="610"/>
+
+</g>
+
+<!-- FOOT - right -->
+<g class="hotspot" data-key="foot">
+  <circle class="ring" cx="320" cy="684" r="6"/>
+  <circle class="dot" cx="320" cy="684" r="4"/>
+  <line class="line" x1="313" y1="684" x2="212" y2="686"/>
+
+</g>
+
+</svg>
+  </div>
+
+  <div class="hint">Tap a point · Drag the card</div>
+</div>
+
+<div id="overlay"></div>
+
+<script>
+const PARTS = {
+  head:     { word:'Head',     ipa:'/hɛd/',           emoji:'🧠', fun:'Holds your brain — about 1.4 kg of pure genius.',    bg:['#3a1060','#7030b0'] },
+  hair:     { word:'Hair',     ipa:'/hɛr/',           emoji:'💇', fun:'Humans have around 100,000 strands of hair.',         bg:['#2a1408','#5a2810'] },
+  ear:      { word:'Ear',      ipa:'/ɪr/',            emoji:'👂', fun:'The inner ear is no bigger than a pea.',             bg:['#0e3a6a','#1a6aaa'] },
+  eyes:     { word:'Eyes',     ipa:'/aɪz/',           emoji:'👁️', fun:'Your eyes can distinguish 10 million colours.',       bg:['#0a2a4a','#186090'] },
+  nose:     { word:'Nose',     ipa:'/noʊz/',          emoji:'👃', fun:'You can detect over 1 trillion different smells.',    bg:['#6a2a08','#b04818'] },
+  mouth:    { word:'Mouth',    ipa:'/maʊθ/',          emoji:'💬', fun:'Lips are 100× more sensitive than fingertips.',       bg:['#6a0820','#b01838'] },
+  neck:     { word:'Neck',     ipa:'/nɛk/',           emoji:'🦒', fun:'Contains 7 vertebrae — the same as a giraffe.',      bg:['#1a3808','#386010'] },
+  shoulder: { word:'Shoulder', ipa:'/ˈʃoʊldər/',     emoji:'🏋️', fun:'The most mobile joint in the human body.',           bg:['#0a3838','#146060'] },
+  chest:    { word:'Chest',    ipa:'/tʃɛst/',         emoji:'❤️', fun:'Your heart beats about 100,000 times per day.',       bg:['#480830','#882060'] },
+  arm:      { word:'Arm',      ipa:'/ɑːrm/',          emoji:'💪', fun:'The humerus is the longest bone in the arm.',         bg:['#083018','#105028'] },
+  belly:    { word:'Belly',    ipa:'/ˈbɛli/',         emoji:'🌀', fun:'Digestion takes 24 to 72 hours.',                    bg:['#483008','#806018'] },
+  hand:     { word:'Hand',     ipa:'/hænd/',          emoji:'🤚', fun:'Each hand has 27 bones.',                            bg:['#0a1848','#183090'] },
+  hip:      { word:'Hip',      ipa:'/hɪp/',           emoji:'🦴', fun:'The pelvis protects your most vital organs.',         bg:['#380860','#7018a0'] },
+  leg:      { word:'Leg',      ipa:'/lɛɡ/',           emoji:'🦵', fun:'The femur is the longest bone in your body.',         bg:['#083828','#106848'] },
+  knee:     { word:'Knee',     ipa:'/niː/',           emoji:'🦿', fun:'The knee is the largest joint in the body.',          bg:['#282860','#4848a0'] },
+  foot:     { word:'Foot',     ipa:'/fʊt/',           emoji:'🦶', fun:'Each foot has 26 bones — 52 in both feet.',           bg:['#481808','#804028'] },
+};
+
+let synth = window.speechSynthesis;
+let voices = [];
+let dragging = null, dragOffX = 0, dragOffY = 0;
+
+function loadVoices() { voices = synth.getVoices(); }
+loadVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+
+function getEnVoice() {
+  for (const c of ['en-GB','en-US','en_GB','en_US']) {
+    const v = voices.find(v => v.lang === c || v.lang.startsWith(c));
+    if (v) return v;
+  }
+  return voices.find(v => v.lang && v.lang.startsWith('en')) || null;
+}
+
+document.querySelectorAll('.hotspot').forEach(g => {
+  g.addEventListener('click', e => { e.stopPropagation(); openCard(g.dataset.key, e); });
+});
+
+function openCard(key, e) {
+  closeCard(false);
+  const p = PARTS[key];
+  const overlay = document.getElementById('overlay');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let cx = Math.min(e.clientX + 20, vw - 236), cy = Math.min(e.clientY - 50, vh - 300);
+  if (cy < 8) cy = 8; if (cx < 8) cx = 8;
+
+  const card = document.createElement('div');
+  card.className = 'card'; card.id = 'acard';
+  card.style.left = cx + 'px'; card.style.top = cy + 'px';
+  card.innerHTML = `
+    <div class="card-banner" style="background:linear-gradient(135deg,${p.bg[0]},${p.bg[1]})">
+      <span class="card-emoji">${p.emoji}</span>
+      <button class="card-close" id="ccbtn">✕</button>
+    </div>
+    <div class="card-body">
+      <div class="card-eyebrow">English · Anatomy</div>
+      <div class="card-word">${p.word}</div>
+      <div class="card-ipa">${p.ipa}</div>
+      <div class="card-fun">${p.fun}</div>
+      <div class="card-div"></div>
+      <button class="listen-btn" id="lbtn">
+        <div class="play-icon" id="pico"><svg width="7" height="9" viewBox="0 0 7 9"><polygon points="1,1 6,4.5 1,8" fill="#0d0d14"/></svg></div>
+        <span id="llabel">Listen</span>
+      </button>
+    </div>`;
+
+  overlay.appendChild(card);
+  card.querySelector('#ccbtn').addEventListener('click', e2 => { e2.stopPropagation(); closeCard(); });
+  card.querySelector('#lbtn').addEventListener('click', e2 => { e2.stopPropagation(); speak(p.word); });
+  card.addEventListener('mousedown', startDragM);
+  card.addEventListener('touchstart', startDragT, { passive: true });
+}
+
+function closeCard(anim = true) {
+  const c = document.getElementById('acard'); if (!c) return;
+  if (synth) synth.cancel();
+  if (anim) {
+    c.style.transition = 'transform .14s, opacity .14s';
+    c.style.transform = 'scale(0.88)'; c.style.opacity = '0';
+    setTimeout(() => c.remove(), 150);
+  } else c.remove();
+}
+
+function speak(word) {
+  if (!synth) return; synth.cancel();
+  const btn = document.getElementById('lbtn'),
+        ico = document.getElementById('pico'),
+        lbl = document.getElementById('llabel');
+  if (!btn) return;
+  btn.classList.add('playing'); lbl.textContent = 'Listening…';
+  ico.style.background = 'transparent'; ico.style.width = 'auto'; ico.style.height = 'auto';
+  ico.innerHTML = '<div class="bars"><span></span><span></span><span></span><span></span></div>';
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-GB'; u.rate = 0.85; u.pitch = 1;
+  const v = getEnVoice(); if (v) u.voice = v;
+  u.onend = u.onerror = () => {
+    if (!btn) return;
+    btn.classList.remove('playing'); lbl.textContent = 'Listen';
+    ico.style.background = 'rgba(200,168,107,0.85)'; ico.style.width = '18px'; ico.style.height = '18px';
+    ico.innerHTML = '<svg width="7" height="9" viewBox="0 0 7 9"><polygon points="1,1 6,4.5 1,8" fill="#0d0d14"/></svg>';
+  };
+  synth.speak(u);
+}
+
+function startDragM(e) {
+  if (e.target.closest('#ccbtn') || e.target.closest('.listen-btn')) return;
+  e.preventDefault();
+  const c = document.getElementById('acard'); if (!c) return;
+  const r = c.getBoundingClientRect();
+  dragOffX = e.clientX - r.left; dragOffY = e.clientY - r.top; dragging = c;
+  document.addEventListener('mousemove', onMM);
+  document.addEventListener('mouseup', onMU);
+}
+function onMM(e) { if (!dragging) return; dragging.style.left = (e.clientX - dragOffX) + 'px'; dragging.style.top = (e.clientY - dragOffY) + 'px'; }
+function onMU() { dragging = null; document.removeEventListener('mousemove', onMM); document.removeEventListener('mouseup', onMU); }
+
+function startDragT(e) {
+  if (e.target.closest('#ccbtn') || e.target.closest('.listen-btn')) return;
+  const c = document.getElementById('acard'); if (!c) return;
+  const t = e.touches[0], r = c.getBoundingClientRect();
+  dragOffX = t.clientX - r.left; dragOffY = t.clientY - r.top; dragging = c;
+  document.addEventListener('touchmove', onTM, { passive: false });
+  document.addEventListener('touchend', onTE);
+}
+function onTM(e) { e.preventDefault(); if (!dragging) return; const t = e.touches[0]; dragging.style.left = (t.clientX - dragOffX) + 'px'; dragging.style.top = (t.clientY - dragOffY) + 'px'; }
+function onTE() { dragging = null; document.removeEventListener('touchmove', onTM); document.removeEventListener('touchend', onTE); }
+</script>
+</body>
+</html>
